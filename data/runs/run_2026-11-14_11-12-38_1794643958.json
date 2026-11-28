@@ -1,0 +1,33 @@
+{
+  "utc_timestamp": 1794646557,
+  "start_time_utc": 1794643958,
+  "duration_total_sec": 2599,
+  "distance_m": 49588,
+  "fuel_liters": 7.733,
+  "moving_sec": 2334.999439112,
+  "idle_sec": 263.32386459700047,
+  "max_speed": 123,
+  "style_segments": [
+    {
+      "start": 1794643958,
+      "style": 0,
+      "reason": "initial",
+      "end": 1794644673,
+      "duration_sec": 715
+    },
+    {
+      "start": 1794644673,
+      "style": 1,
+      "reason": "style_changed",
+      "end": 1794645844,
+      "duration_sec": 1171
+    },
+    {
+      "start": 1794645844,
+      "style": 0,
+      "reason": "style_changed",
+      "end": 1794646557,
+      "duration_sec": 713
+    }
+  ]
+}

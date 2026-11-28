@@ -1,0 +1,14 @@
+# /home/mrak/projects/Python/fiona_brain/requirements.txt
+#
+# Зависимости Python-ядра Fiona Brain 2.0.
+# Стандартная библиотека (http.server, threading, socket, struct, json, ...
+# dataclasses, contextlib, collections, datetime, math, functools, subprocess,
+# glob, re, signal, os, time, logging) — НЕ здесь: Python 3.14+.
+#
+# pyserial         — ELM327 Bluetooth SPP (fallback)
+# python-socketio  — мост в LIVI (Socket.IO клиент)
+# websocket-client — транспорт для Socket.IO клиента (зависимость python-socketio)
+
+pyserial>=3.5
+python-socketio>=5.10.0
+websocket-client>=1.6.0

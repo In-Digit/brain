@@ -1,0 +1,11 @@
+{
+  "utc_timestamp": 1794169444,
+  "start_time_utc": 1794162327,
+  "duration_total_sec": 7117,
+  "distance_m": 8032.116381953123,
+  "fuel_liters": 2.061,
+  "moving_sec": 1479.0308618029958,
+  "idle_sec": 437.81595603700043,
+  "stops_count": 10,
+  "max_speed": 230
+}

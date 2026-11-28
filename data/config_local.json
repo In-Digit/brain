@@ -1,0 +1,12 @@
+{
+  "BT_MAC": "00:1D:A5:07:05:17",
+  "FIONA_WIFI_MAC": "3c:33:00:80:62:dc",
+  "ESP_IP": "192.168.4.1",
+  "UDP_PORT": 5000,
+  "WIFI_SSID1": "Tri-Al(m)",
+  "WIFI_PASS1": "Ford-Fiona",
+  "WIFI_SSID2": "Tri-AL",
+  "WIFI_PASS2": "Aq1Sw2De3Fr4",
+  "WIFI_SSID3": "KbKb",
+  "WIFI_PASS3": "1234567890"
+}

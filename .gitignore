@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+*.class
+venv/
+.env
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

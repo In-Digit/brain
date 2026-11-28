@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=1024, initial-scale=1.0, user-scalable=no">
+    <title>Fiona Brain</title>
+    <style>
+        /* --- Базовые стили (ES5) --- */
+        body {
+            background: #121212;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            font-size: 16px;
+            overflow: hidden; /* Убираем скролл, если влезаем */
+        }
+
+        /* --- Навигация --- */
+        .nav {
+            background: #1e1e1e;
+            border-bottom: 1px solid #333;
+            padding: 0;
+            margin: 0;
+            height: 50px;
+            line-height: 50px;
+            text-align: center;
+            position: relative;
+            z-index: 100;
+        }
+        .nav button {
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 18px;
+            padding: 0 20px;
+            height: 50px;
+            cursor: pointer;
+            outline: none;
+        }
+        .nav button.active {
+            color: #00f3ff;
+            border-bottom: 3px solid #00f3ff;
+        }
+
+        /* --- Кнопка Fullscreen (в правом верхнем углу навигации) --- */
+        .fs-btn {
+            position: absolute;
+            right: 10px;
+            top: 0;
+            height: 50px;
+            background: #333;
+            border: 1px solid #555;
+            color: #fff;
+            font-size: 14px;
+            padding: 0 15px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-top: 8px;
+            margin-bottom: 8px;
+            display: none; /* Показываем только на дашборде */
+        }
+        .fs-btn:hover { background: #444; }
+
+        /* --- Контейнер страниц --- */
+        .page {
+            display: none;
+            padding: 10px;
+            box-sizing: border-box;
+            width: 100%;
+            height: 550px; /* 600 - 50 навигация */
+            overflow-y: auto;
+        }
+        .page.active {
+            display: block;
+        }
+
+        /* --- ВЕРСТКА ДАШБОРДА --- */
+        #tab-dashboard {
+            padding: 0; /* Убираем отступы для полного контроля */
+            overflow: hidden;
+        }
+
+        /* Левая зона: Спидометр */
+        .speed-zone {
+            float: left;
+            width: 550px;
+            height: 100%;
+            background: #1e1e1e;
+            border-right: 1px solid #333;
+            text-align: center;
+            position: relative;
+        }
+        .speed-value {
+            font-size: 180px;
+            font-weight: bold;
+            color: #00f3ff;
+            line-height: 1.1;
+            margin-top: 60px;
+        }
+        .speed-unit {
+            font-size: 24px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .gear-info {
+            margin-top: 30px;
+            font-size: 28px;
+            color: #aaa;
+        }
+        .gear-info span {
+            color: #ff7800;
+            font-weight: bold;
+        }
+
+        /* Правая зона: Сетка карточек */
+        .data-zone {
+            float: left;
+            width: 474px; /* 1024 - 550 */
+            height: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        .card-small {
+            display: inline-block;
+            vertical-align: top;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 10px;
+            margin: 5px;
+            width: 210px; /* (474 - 30) / 2 ~ 222, с отступами */
+            height: 110px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .card-small .label {
+            font-size: 12px;
+            color: #aaa;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .card-small .value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #00f3ff;
+            line-height: 1.2;
+        }
+        .card-small .unit {
+            font-size: 12px;
+            color: #666;
+        }
+        .card-small.warning .value { color: #ff3333; }
+        .card-small.good .value { color: #00ff00; }
+
+        /* --- Режим Псевдо-Фуллскрин (когда API недоступен) --- */
+        body.pseudo-fullscreen .nav { display: none; }
+        body.pseudo-fullscreen .page { height: 600px; } /* Вся высота */
+        body.pseudo-fullscreen .speed-zone { width: 100%; border-right: none; }
+        body.pseudo-fullscreen .data-zone { display: none; } /* Скрываем карточки */
+        body.pseudo-fullscreen .speed-value { font-size: 280px; margin-top: 100px; }
+
+        /* Сброс float для контейнера (clearfix) */
+        .dashboard-container::after {
+            content: "";
+            display: table;
+            clear: both;
+        }
+
+        /* --- Стили для форм (без изменений) --- */
+        .form-row { margin-bottom: 10px; }
+        .form-row label { display: inline-block; width: 150px; font-size: 16px; color: #aaa; }
+        input[type="text"], input[type="number"] {
+            background: #2a2a2a; border: 1px solid #444; color: #fff;
+            padding: 8px; font-size: 16px; border-radius: 4px; width: 200px; box-sizing: border-box;
+        }
+        button.action {
+            background: #00f3ff; color: #000; border: none; padding: 10px 20px;
+            font-size: 16px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-right: 10px;
+        }
+        button.danger { background: #ff3333; color: #fff; }
+        .status-badge {
+            display: inline-block; padding: 5px 10px; border-radius: 4px;
+            font-size: 14px; font-weight: bold; margin-bottom: 10px;
+        }
+        .badge-ok { background: #00ff00; color: #000; }
+        .badge-warn { background: #ff7800; color: #000; }
+        .badge-err { background: #ff3333; color: #fff; }
+        .badge-info { background: #00f3ff; color: #000; }
+    </style>
+</head>
+<body>
+
+    <!-- Навигация -->
+    <div class="nav">
+        <button id="btn-dashboard" class="active" onclick="switchTab('dashboard')">Дашборд</button>
+        <button id="btn-fuel" onclick="switchTab('fuel')">Топливо</button>
+        <button id="btn-network" onclick="switchTab('network')">Сеть</button>
+        <button id="fs-btn" class="fs-btn" onclick="toggleFullscreen()">⛶ На весь экран</button>
+    </div>
+
+    <!-- ВКЛАДКА 1: ДАШБОРД -->
+    <div class="page active" id="tab-dashboard">
+        <div class="dashboard-container">
+            <!-- Левая зона: Скорость -->
+            <div class="speed-zone">
+                <div class="speed-value" id="v-speed-big">0</div>
+                <div class="speed-unit">км/ч</div>
+                <div class="gear-info">
+                    Передача: <span id="v-gear">N</span> &nbsp;|&nbsp; Стиль: <span id="v-style">Спокойный</span>
+                </div>
+            </div>
+
+            <!-- Правая зона: Данные -->
+            <div class="data-zone">
+                <div class="card-small">
+                    <div class="label">Обороты</div>
+                    <div class="value" id="v-rpm">0</div>
+                    <div class="unit">об/мин</div>
+                </div>
+                <div class="card-small">
+                    <div class="label">Топливо</div>
+                    <div class="value" id="v-fuel">0</div>
+                    <div class="unit">л</div>
+                </div>
+                <div class="card-small">
+                    <div class="label">Запас хода</div>
+                    <div class="value" id="v-range">0</div>
+                    <div class="unit">км</div>
+                </div>
+                <div class="card-small">
+                    <div class="label">Темп. ОЖ</div>
+                    <div class="value" id="v-coolant">0</div>
+                    <div class="unit">&deg;C</div>
+                </div>
+                <div class="card-small">
+                    <div class="label">Напряжение</div>
+                    <div class="value" id="v-voltage">0</div>
+                    <div class="unit">В</div>
+                </div>
+                <div class="card-small">
+                    <div class="label">Пробег</div>
+                    <div class="value" id="v-odo">0</div>
+                    <div class="unit">км</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ТОПЛИВО (без изменений) -->
+    <div class="page" id="tab-fuel">
+        <div style="max-width: 600px; margin: 0 auto;">
+            <h3>Заправка</h3>
+            <div class="form-row"><label>Алиас:</label><input type="text" id="f-alias" placeholder="Газпром_Мира"></div>
+            <div class="form-row"><label>Литры:</label><input type="number" id="f-liters" step="0.1"></div>
+            <div class="form-row"><label>Цена (руб):</label><input type="number" id="f-price" step="0.01"></div>
+            <div class="form-row"><label>Одометр (мили):</label><input type="number" id="f-odo" placeholder="Мили с приборки"></div>
+            <div class="form-row"><label>Полный бак:</label><input type="checkbox" id="f-full"></div>
+            <div class="form-row"><button class="action" onclick="doRefuel()">Заправить</button></div>
+            <h3 style="margin-top: 30px;">Калибровка</h3>
+            <div class="form-row">
+                <button class="action danger" onclick="doAction('/api/calib_control', {action: 'cancel'})">Отменить калибровку</button>
+                <button class="action" onclick="doAction('/api/calib_control', {action: 'toggle_freeze'})">Заморозка: <span id="frozen-txt">ВКЛ</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: СЕТЬ (без изменений) -->
+    <div class="page" id="tab-network">
+        <div style="max-width: 600px; margin: 0 auto;">
+            <h3>Сетевой адаптер (MAC)</h3>
+            <p style="font-size: 14px; color: #aaa;">Текущий MAC: <span id="current-mac">-</span></p>
+            <div class="form-row">
+                <input type="text" id="n-mac" placeholder="3c:33:00:80:62:dc">
+                <button class="action" onclick="setMac()">Применить MAC</button>
+            </div>
+            <h3 style="margin-top: 30px;">Статус сети</h3>
+            <p id="net-detail">Ожидание данных...</p>
+        </div>
+    </div>
+
+    <script>
+        var currentTab = 'dashboard';
+
+        function switchTab(tabId) {
+            var pages = document.getElementsByClassName('page');
+            for (var i = 0; i < pages.length; i++) { pages[i].className = 'page'; }
+            document.getElementById('tab-' + tabId).className = 'page active';
+
+            var btns = document.getElementsByTagName('button');
+            for (var i = 0; i < btns.length; i++) {
+                if (btns[i].className.indexOf('fs-btn') === -1) {
+                    btns[i].className = btns[i].className.replace(' active', '');
+                }
+            }
+            document.getElementById('btn-' + tabId).className += ' active';
+
+            // Показываем кнопку фуллскрина только на дашборде
+            var fsBtn = document.getElementById('fs-btn');
+            if (tabId === 'dashboard') {
+                fsBtn.style.display = 'inline-block';
+            } else {
+                fsBtn.style.display = 'none';
+                // Если мы ушли с дашборда, принудительно выходим из фуллскрина
+                if (document.body.className.indexOf('pseudo-fullscreen') !== -1) {
+                    document.body.className = document.body.className.replace(' pseudo-fullscreen', '');
+                }
+            }
+
+            currentTab = tabId;
+            updateData();
+        }
+
+        // --- КРОСС-БРАУЗЕРНЫЙ FULLSCREEN API (с фолбэком) ---
+        function toggleFullscreen() {
+            var doc = document.documentElement;
+            var isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+
+            if (!isFullscreen) {
+                // Пытаемся войти в нативный фуллскрин
+                var requestMethod = doc.requestFullscreen || doc.webkitRequestFullscreen || doc.mozRequestFullScreen || doc.msRequestFullscreen;
+
+                if (requestMethod) {
+                    try {
+                        requestMethod.call(doc);
+                        return; // Если сработало, выходим
+                    } catch (e) {
+                        // Если ошибка (например, нет разрешения), идем в фолбэк
+                    }
+                }
+
+                // ФОЛБЭК: Если API не сработал, включаем CSS-режим
+                document.body.className += ' pseudo-fullscreen';
+                document.getElementById('fs-btn').innerHTML = '⛶ Выйти';
+            } else {
+                // Выходим из нативного фуллскрина
+                var exitMethod = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+                if (exitMethod) {
+                    exitMethod.call(document);
+                }
+                // Убираем CSS-фолбэк
+                document.body.className = document.body.className.replace(' pseudo-fullscreen', '');
+                document.getElementById('fs-btn').innerHTML = '⛶ На весь экран';
+            }
+        }
+
+        // Слушаем изменения фуллскрина, чтобы обновлять текст кнопки
+        document.addEventListener('fullscreenchange', updateFsButton, false);
+        document.addEventListener('webkitfullscreenchange', updateFsButton, false);
+        document.addEventListener('mozfullscreenchange', updateFsButton, false);
+        document.addEventListener('MSFullscreenChange', updateFsButton, false);
+
+        function updateFsButton() {
+            var isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+            var btn = document.getElementById('fs-btn');
+            if (isFullscreen) {
+                btn.innerHTML = '⛶ Выйти';
+            } else {
+                // Проверяем, не включен ли CSS-фолбэк
+                if (document.body.className.indexOf('pseudo-fullscreen') === -1) {
+                    btn.innerHTML = '⛶ На весь экран';
+                }
+            }
+        }
+
+        // --- ОСТАЛЬНАЯ ЛОГИКА (обновление данных, запросы) ---
+        function updateData() {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/telemetry', true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4 && xhr.status === 200) {
+                    try { var data = JSON.parse(xhr.responseText); } catch (e) { return; }
+
+                    // Бейджи сети (для вкладки network)
+                    var netBadge = document.getElementById('net-status-badge');
+                    var netDetail = document.getElementById('net-detail');
+                    if (netBadge) {
+                        if (data.network_status === 2) {
+                            netBadge.className = 'status-badge badge-ok'; netBadge.innerHTML = 'FIONA-NET: ПОДКЛЮЧЕНО'; netDetail.innerHTML = 'IP: ' + data.net_ip;
+                        } else if (data.network_status === 4) {
+                            netBadge.className = 'status-badge badge-err'; netBadge.innerHTML = 'СВИСТОК НЕ НАЙДЕН'; netDetail.innerHTML = 'Вставьте USB-адаптер или проверьте MAC.';
+                        } else if (data.network_status === 3) {
+                            netBadge.className = 'status-badge badge-warn'; netBadge.innerHTML = 'СЕТЬ НЕ НАЙДЕНА'; netDetail.innerHTML = 'Ищем сеть Fiona-net...';
+                        } else {
+                            netBadge.className = 'status-badge badge-info'; netBadge.innerHTML = 'ПОИСК...';
+                        }
+                    }
+                    if (document.getElementById('current-mac')) document.getElementById('current-mac').innerHTML = data.wifi_mac;
+                    if (document.getElementById('frozen-txt')) document.getElementById('frozen-txt').innerHTML = data.calib_frozen ? 'ВКЛ' : 'ВЫКЛ';
+
+                    // Обновление дашборда
+                    if (currentTab === 'dashboard') {
+                        // Крупный спидометр
+                        if (document.getElementById('v-speed-big')) document.getElementById('v-speed-big').innerHTML = data.speed;
+
+                        // Мелкие карточки
+                        if (document.getElementById('v-rpm')) document.getElementById('v-rpm').innerHTML = data.rpm;
+                        if (document.getElementById('v-fuel')) document.getElementById('v-fuel').innerHTML = data.fuel_liters;
+                        if (document.getElementById('v-range')) document.getElementById('v-range').innerHTML = data.range_km;
+                        if (document.getElementById('v-coolant')) document.getElementById('v-coolant').innerHTML = data.coolant;
+                        if (document.getElementById('v-voltage')) document.getElementById('v-voltage').innerHTML = data.voltage;
+                        if (document.getElementById('v-odo')) document.getElementById('v-odo').innerHTML = data.odo_km;
+
+                        // Передача и стиль
+                        if (document.getElementById('v-gear')) {
+                            document.getElementById('v-gear').innerHTML = (data.gear === 0) ? 'N' : data.gear;
+                        }
+                        if (document.getElementById('v-style')) {
+                            document.getElementById('v-style').innerHTML = (data.driving_style === 1) ? 'Дерзкий' : 'Спокойный';
+                        }
+
+                        // Цветовая индикация
+                        var c = document.getElementById('v-coolant');
+                        if (c) { if (data.coolant > 105) { c.className = 'value warning'; } else { c.className = 'value good'; } }
+
+                        var v = document.getElementById('v-voltage');
+                        if (v) { if (data.voltage < 11.5 || data.voltage > 15.0) { v.className = 'value warning'; } else { v.className = 'value good'; } }
+                    }
+                }
+            };
+            xhr.send();
+        }
+
+        function doAction(url, payload) {
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', url, true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        try { var res = JSON.parse(xhr.responseText); alert(res.message); updateData(); } catch (e) {}
+                    } else { alert('Ошибка сети'); }
+                }
+            };
+            xhr.send(JSON.stringify(payload));
+        }
+
+        function doRefuel() {
+            var payload = {
+                alias: document.getElementById('f-alias').value || "default",
+                liters: parseFloat(document.getElementById('f-liters').value),
+                price: parseFloat(document.getElementById('f-price').value) || 0,
+                odo: parseInt(document.getElementById('f-odo').value) || 0,
+                is_full: document.getElementById('f-full').checked
+            };
+            if (payload.liters > 0) { doAction('/api/refuel', payload); } else { alert("Введите литры!"); }
+        }
+
+        function setMac() {
+            var mac = document.getElementById('n-mac').value;
+            if (mac.length < 10) { alert("Введите корректный MAC"); return; }
+            doAction('/api/set_mac', {mac: mac});
+        }
+
+        // Инициализация кнопки фуллскрина при загрузке (скрыта для не-дашборда)
+        document.getElementById('fs-btn').style.display = 'none';
+
+        setInterval(updateData, 500);
+        updateData();
+    </script>
+</body>
+</html>
